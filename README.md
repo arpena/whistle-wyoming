@@ -25,7 +25,15 @@ Whistle supports the following language codes: `en`, `de`, `fr`, `es`, `it`, `nl
 
 The server loads the appropriate keyword biasing and stopword rules matching your configured language string from script argument: `--language` or environment variable: `WHISTLE_LANGUAGE`. Defaults to `en`.
 
-## Run
+## Install as a Home Assistant app (Home Assistant OS / Supervised)
+
+[![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Farpena%2Fwhistle-wyoming)
+
+Or add `https://github.com/arpena/whistle-wyoming` as a repository in the app store, then install
+**Whistle**. No access token is needed: the app reads Home Assistant through the Supervisor, and
+Home Assistant discovers it as a Wyoming integration. See [whistle/DOCS.md](whistle/DOCS.md).
+
+## Run with Docker
 
 A prebuilt multi-arch image (linux/amd64 and linux/arm64, e.g. Raspberry Pi 4/5) is published at
 `ghcr.io/arpena/whistle-wyoming`. Tags: `latest` (main branch), `X.Y.Z` / `X.Y` (releases).

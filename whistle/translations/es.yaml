@@ -1,0 +1,33 @@
+configuration:
+  language:
+    name: Idioma
+    description: >-
+      Idioma por defecto, cuando la pipeline no envía uno soportado. También elige las palabras
+      de comando incluidas para el sesgo de palabras clave.
+  extra_keywords:
+    name: Palabras clave extra
+    description: >-
+      Palabras separadas por comas que siempre se favorecen, por ejemplo cosas que agregás a la
+      lista de compras ("yerba, dulce de leche").
+  max_keywords:
+    name: Máximo de palabras clave
+    description: Tope de la lista de palabras clave. Las frases completas se conservan primero.
+  refresh_interval:
+    name: Intervalo de actualización
+    description: Segundos entre actualizaciones de las palabras clave desde Home Assistant (0 = solo al iniciar).
+  save_audio:
+    name: Guardar grabaciones
+    description: >-
+      Guarda el audio y la transcripción de cada pedido en /share/whistle/recordings, para
+      revisar o comparar transcripciones. Las grabaciones contienen lo que se dijo cerca de tus
+      micrófonos.
+  save_audio_max:
+    name: Grabaciones a conservar
+    description: Conserva solo las N grabaciones más recientes (0 = sin límite).
+  debug:
+    name: Registro de depuración
+    description: Registra más detalle.
+network:
+  10300/tcp: >-
+    Protocolo Wyoming. Home Assistant no lo necesita; poné un puerto solo para usar el servidor
+    desde fuera de Home Assistant.

@@ -1,0 +1,32 @@
+configuration:
+  language:
+    name: Language
+    description: >-
+      Default language, used when the pipeline doesn't send a supported one. Also picks the
+      built-in command words used for keyword biasing.
+  extra_keywords:
+    name: Extra keywords
+    description: >-
+      Comma-separated words always favoured, e.g. items you add to shopping lists
+      ("bread, oat milk").
+  max_keywords:
+    name: Maximum keywords
+    description: Cap on the keyword list. Full phrases are kept first.
+  refresh_interval:
+    name: Refresh interval
+    description: Seconds between keyword refreshes from Home Assistant (0 = only at start).
+  save_audio:
+    name: Save recordings
+    description: >-
+      Save each request's audio and transcript to /share/whistle/recordings, for checking or
+      comparing transcriptions. Recordings contain what was said near your microphones.
+  save_audio_max:
+    name: Recordings to keep
+    description: Keep only the newest N recordings (0 = no limit).
+  debug:
+    name: Debug logging
+    description: Log more detail.
+network:
+  10300/tcp: >-
+    Wyoming protocol. Not needed for Home Assistant itself; set a port only to use the server
+    from outside Home Assistant.

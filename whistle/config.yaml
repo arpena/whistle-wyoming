@@ -1,0 +1,39 @@
+name: Whistle
+version: "0.4.0"
+slug: whistle
+description: >-
+  Fast CPU speech-to-text (Cactus Whistle) for Assist, biased toward the names of your
+  exposed entities and areas
+url: https://github.com/arpena/whistle-wyoming
+arch:
+  - amd64
+  - aarch64
+# Same multi-arch image as the Docker install; the version above is its tag.
+image: ghcr.io/arpena/whistle-wyoming
+homeassistant: 2024.1.0
+# Reads entity exposure, aliases and areas through the Supervisor's proxy (no access token needed).
+homeassistant_api: true
+discovery:
+  - wyoming
+map:
+  - share:rw
+backup_exclude:
+  - cache
+ports:
+  10300/tcp: null
+options:
+  language: en
+  extra_keywords: ""
+  max_keywords: 200
+  refresh_interval: 3600
+  save_audio: false
+  save_audio_max: 500
+  debug: false
+schema:
+  language: list(en|de|fr|es|it|nl|pl)
+  extra_keywords: str?
+  max_keywords: int(1,)
+  refresh_interval: int(0,)
+  save_audio: bool
+  save_audio_max: int(0,)
+  debug: bool
