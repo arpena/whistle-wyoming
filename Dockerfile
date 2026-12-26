@@ -1,6 +1,8 @@
 FROM python:3.12-slim
 
 WORKDIR /app
+# Engine (cactus-compute) and Hugging Face usage telemetry off by default.
+ENV CACTUS_TELEMETRY=0 HF_HUB_DISABLE_TELEMETRY=1
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY whistle_wyoming.py .

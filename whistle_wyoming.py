@@ -7,12 +7,23 @@ import json
 import logging
 import os
 import re
+import socket
 import time
+import urllib.request
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
+from urllib.parse import urlparse
+
+# Running as a Home Assistant app (add-on): the Supervisor passes a token and the user's options.
+# Keep the engine/model cache in the app's persistent /data. Must be set before importing cactus /
+# huggingface_hub, which read the cache location at import time.
+ADDON_OPTIONS = Path("/data/options.json")
+IS_ADDON = bool(os.getenv("SUPERVISOR_TOKEN")) and ADDON_OPTIONS.exists()
+if IS_ADDON:
+    os.environ.setdefault("XDG_CACHE_HOME", "/data/cache")
 
 import cactus
 from cactus.agent.whistle import LANGUAGES as _WHISTLE_LANGUAGES, SAMPLE_RATE
@@ -355,7 +366,47 @@ class WhistleEventHandler(AsyncEventHandler):
         return True
 
 
+ADDON_ENV = {
+    "language": "WHISTLE_LANGUAGE",
+    "max_keywords": "WHISTLE_MAX_KEYWORDS",
+    "refresh_interval": "WHISTLE_REFRESH",
+    "extra_keywords": "WHISTLE_EXTRA_KEYWORDS",
+    "save_audio_max": "WHISTLE_SAVE_AUDIO_MAX",
+}
+ADDON_RECORDINGS = "/share/whistle/recordings"
+
+
+def load_addon_options() -> dict:
+    """As a Home Assistant app, turn the app's options into the env vars the server reads.
+
+    Home Assistant is reached through the Supervisor's proxy with the app's own token, so no
+    long-lived access token is needed. HA_URL can still be overridden (used for testing)."""
+    options = json.loads(ADDON_OPTIONS.read_text())
+    os.environ.setdefault("HA_URL", "http://supervisor/core")
+    os.environ.setdefault("HA_TOKEN", os.environ["SUPERVISOR_TOKEN"])
+    for key, env in ADDON_ENV.items():
+        if options.get(key) not in (None, ""):
+            os.environ[env] = str(options[key])
+    if options.get("save_audio"):
+        os.environ["WHISTLE_SAVE_AUDIO"] = ADDON_RECORDINGS
+    return options
+
+
+def announce_to_supervisor(port: int) -> None:
+    """Tell the Supervisor about this Wyoming service, so Home Assistant offers to add it."""
+    body = json.dumps({"service": "wyoming",
+                       "config": {"uri": f"tcp://{socket.gethostname()}:{port}"}}).encode()
+    request = urllib.request.Request(
+        os.getenv("SUPERVISOR_API", "http://supervisor") + "/discovery", data=body, method="POST",
+        headers={"Authorization": f"Bearer {os.environ['SUPERVISOR_TOKEN']}",
+                 "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        response.read()
+
+
 async def main() -> None:
+    addon_options = load_addon_options() if IS_ADDON else {}
     parser = argparse.ArgumentParser()
     parser.add_argument("--uri", default="tcp://0.0.0.0:10300")
     parser.add_argument("--language", default=os.getenv("WHISTLE_LANGUAGE", "en"), choices=LANGUAGES)
@@ -371,6 +422,7 @@ async def main() -> None:
                         help="Keep only the newest N recordings (0 = no limit)")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
+    args.debug = args.debug or bool(addon_options.get("debug"))
     
     # Inject the language profile before init
     lang_profile = LANG_DATA.get(args.language, LANG_DATA["en"])
@@ -416,8 +468,15 @@ async def main() -> None:
     )])
 
     server = AsyncServer.from_uri(args.uri)
+    await server.start(partial(WhistleEventHandler, info, args, store, executor))
     _LOGGER.info("Listening on %s", args.uri)
-    await server.run(partial(WhistleEventHandler, info, args, store, executor))
+    if IS_ADDON:
+        try:
+            await asyncio.to_thread(announce_to_supervisor, urlparse(args.uri).port or 10300)
+            _LOGGER.info("Announced to Home Assistant through the Supervisor")
+        except Exception as err:  # the server works without it; HA can be pointed at it by hand
+            _LOGGER.warning("Could not announce to the Supervisor: %s", err)
+    await asyncio.Event().wait()
 
 
 if __name__ == "__main__":

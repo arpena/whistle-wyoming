@@ -11,6 +11,25 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
+  app:
+    # The Home Assistant app (whistle/) points at this image; its version must be an existing tag.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint the Home Assistant app
+        uses: frenck/action-addon-linter@v2
+        with:
+          path: ./whistle
+
+      - name: App version matches the release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          app_version=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' whistle/config.yaml)
+          tag="${GITHUB_REF_NAME#v}"
+          echo "app version: $app_version, tag: $tag"
+          test "$app_version" = "$tag"
+
   build:
     # Native runners per arch: the Cactus engine is a platform binary fetched at runtime,
     # so each image is smoke-tested on real hardware of its own architecture.
